@@ -1,5 +1,7 @@
 # 🛡️ Secure Mail & URL Analyzer Platform
 
+🇹🇷 [Türkçe oku](README.tr.md)
+
 <p align="center">
 
 ![Java](https://img.shields.io/badge/Java-21-orange?style=for-the-badge&logo=openjdk)
