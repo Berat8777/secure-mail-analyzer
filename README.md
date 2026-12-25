@@ -175,6 +175,12 @@ Navigate to the project directory.
 cd secure-mail-analyzer
 ```
 
+Create your `.env` file and fill in your own database password and Gemini API key. `GEMINI_MODEL` is optional and selects the Gemini model.
+
+```bash
+cp .env.example .env
+```
+
 Build and start the containers.
 
 ```bash
@@ -203,10 +209,14 @@ The system is configured to link the analysis history to specific users. To prev
 To deploy the project on Minikube or Docker Desktop Kubernetes, the YAML files have been modularly separated. You can run the following commands in the terminal:
 
 ```bash
+# Create the Secret file first and put your own values in it (it is git-ignored):
+cp k8s/secret.yaml.example k8s/secret.yaml
+
 # To deploy all microservices and the database at once:
 kubectl apply -f k8s/
 
 # Or if you want to start them individually:
+kubectl apply -f k8s/secret.yaml
 kubectl apply -f k8s/database.yaml
 kubectl apply -f k8s/backend.yaml
 kubectl apply -f k8s/frontend.yaml

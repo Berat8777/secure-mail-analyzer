@@ -33,6 +33,9 @@ spec:
             - name: POSTGRES_USER
               value: "postgres"
             - name: POSTGRES_PASSWORD
-              value: "secure_password_123" # .env dosyasındaki şifreniz
+              valueFrom:
+                secretKeyRef:
+                  name: mail-analyzer-secrets
+                  key: db-password
             - name: POSTGRES_DB
               value: "mail_analyzer"

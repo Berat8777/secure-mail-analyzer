@@ -36,6 +36,14 @@ spec:
             - name: SPRING_DATASOURCE_USERNAME
               value: "postgres"
             - name: SPRING_DATASOURCE_PASSWORD
-              value: "secure_password_123"
+              valueFrom:
+                secretKeyRef:
+                  name: mail-analyzer-secrets
+                  key: db-password
             - name: GEMINI_API_KEY
-              value: "API_ANAHTARINIZ_BURAYA" 
+              valueFrom:
+                secretKeyRef:
+                  name: mail-analyzer-secrets
+                  key: gemini-api-key
+            - name: GEMINI_MODEL
+              value: "gemini-3.8-flash"

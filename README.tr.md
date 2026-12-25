@@ -175,6 +175,12 @@ Proje dizinine girin.
 cd secure-mail-analyzer
 ```
 
+`.env` dosyasını oluşturup kendi veritabanı şifrenizi ve Gemini API anahtarınızı yazın. `GEMINI_MODEL` isteğe bağlıdır, kullanılacak Gemini modelini belirler.
+
+```bash
+cp .env.example .env
+```
+
 Container'ları başlatın.
 
 ```bash
@@ -201,10 +207,14 @@ Sistem, analiz geçmişini belirli kullanıcılara bağlamak üzere yapılandır
 Projeyi Minikube veya Docker Desktop Kubernetes üzerinde ayağa kaldırmak için YAML dosyaları modüler olarak ayrılmıştır. Terminalde sırasıyla şu komutları çalıştırabilirsiniz:
 
 ```bash
+# Önce Secret dosyasını oluşturup kendi değerlerinizi yazın (git bu dosyayı yok sayar):
+cp k8s/secret.yaml.example k8s/secret.yaml
+
 # Tüm mikroservisleri ve veritabanını tek seferde ayağa kaldırmak için:
 kubectl apply -f k8s/
 
 # Veya ayrı ayrı başlatmak isterseniz:
+kubectl apply -f k8s/secret.yaml
 kubectl apply -f k8s/database.yaml
 kubectl apply -f k8s/backend.yaml
 kubectl apply -f k8s/frontend.yaml
