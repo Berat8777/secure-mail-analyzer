@@ -10,7 +10,7 @@ Sisteme giriş yapan kullanıcıların ve yetki rollerinin tutulduğu ana tablod
 | `id`       | BIGINT    | Primary Key, Auto Increment | Kullanıcının benzersiz kimliği            |
 | `email`    | VARCHAR   | Unique, Not Null            | Giriş için kullanılan e-posta adresi      |
 | `username` | VARCHAR   | Not Null                    | Kullanıcının görünen adı                  |
-| `password` | VARCHAR   | Not Null                    | Güvenlik için hashlenmiş şifre            |
+| `password` | VARCHAR   | Not Null                    | BCrypt ile hashlenmiş şifre               |
 | `role`     | VARCHAR   | Default: 'USER'             | Yetkilendirme rolü (Örn: USER, ADMIN)     |
 
 ## 2. `analyses` Tablosu (Analiz Geçmişi)

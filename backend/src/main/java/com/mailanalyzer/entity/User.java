@@ -1,7 +1,9 @@
 package com.mailanalyzer.entity;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.ToString;
 import java.time.LocalDateTime;
 
 @Data
@@ -19,6 +21,9 @@ public class User {
     @Column(nullable = false, unique = true, length = 100)
     private String email;
 
+    // BCrypt hash olarak saklanır; istekte okunur, API yanıtlarına yazılmaz
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @ToString.Exclude
     @Column(nullable = false, length = 100)
     private String password;
 
