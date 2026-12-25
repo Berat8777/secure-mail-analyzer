@@ -11,6 +11,7 @@ import com.mailanalyzer.service.UserService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -32,14 +33,8 @@ public class AnalysisController {
     }
 
     @PostMapping("/save")
-    public ResponseEntity<?> saveAnalysis(@RequestBody Map<String, Object> requestData) {
-        String userEmail = (String) requestData.get("email");
-        
-        if (userEmail == null || userEmail.trim().isEmpty()) {
-            return ResponseEntity.badRequest().body("E-posta adresi zorunludur.");
-        }
-
-        Optional<User> userOptional = userService.findByEmail(userEmail.trim());
+    public ResponseEntity<?> saveAnalysis(@RequestBody Map<String, Object> requestData, Principal principal) {
+        Optional<User> userOptional = userService.findByEmail(principal.getName());
 
         if (userOptional.isEmpty()) {
             return ResponseEntity.badRequest().body("Kullanıcı bulunamadı!");
@@ -92,8 +87,8 @@ public class AnalysisController {
     }
 
     @GetMapping("/history")
-    public ResponseEntity<?> getUserHistoryByEmail(@RequestParam String email) {
-        Optional<User> userOptional = userService.findByEmail(email.trim());
+    public ResponseEntity<?> getUserHistory(Principal principal) {
+        Optional<User> userOptional = userService.findByEmail(principal.getName());
         
         if (userOptional.isEmpty()) {
             return ResponseEntity.badRequest().body("Kullanıcı bulunamadı!");

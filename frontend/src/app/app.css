@@ -100,16 +100,54 @@ button:hover:not(:disabled) {
   box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
 }
 
-/* Kullanıcı E-posta Alanı */
-.user-info-section {
-  margin-bottom: 20px;
+/* Giriş ve Kayıt Formu */
+.auth-form {
+  max-width: 400px;
+  margin: 0 auto;
 }
-.user-info-section input {
+.auth-form h2 {
+  color: #1e293b;
+  text-align: center;
+}
+.auth-form label {
+  display: block;
+  margin: 15px 0 5px;
+  color: #475569;
+  font-weight: bold;
+}
+.auth-form input {
   width: 100%;
   padding: 12px;
   font-size: 16px;
-  border: 1px solid #ccc;
+  border: 1px solid #94a3b8;
   border-radius: 8px;
+  box-sizing: border-box;
+}
+
+/* Oturum Çubuğu */
+.user-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  color: #475569;
+}
+
+button.link-button {
+  background: none;
+  color: #1d4ed8;
+  font-size: 15px;
+  padding: 8px;
+}
+button.link-button:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+}
+.user-bar button.link-button {
+  width: auto;
+  margin-top: 0;
 }
 
 /* Geçmiş Tablosu Tasarımı */

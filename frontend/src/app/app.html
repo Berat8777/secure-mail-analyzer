@@ -1,14 +1,38 @@
 <div class="container">
   <h1>Yapay Zeka Destekli Güvenlik Analizi</h1>
   
-  <!-- Kimlik Bilgisi (Her zaman görünür) -->
-  <div class="user-info-section">
-    <input
-      type="email"
-      [(ngModel)]="email"
-      placeholder="Kayıtlı e-posta adresiniz (Zorunlu)"
-      autocomplete="email"
-      class="email-input">
+  <!-- Giriş / Kayıt (oturum yoksa görünür) -->
+  <form *ngIf="sessionChecked && !currentUser" class="auth-form" (ngSubmit)="submitAuth()">
+    <h2>{{ authMode === 'LOGIN' ? 'Giriş Yap' : 'Hesap Oluştur' }}</h2>
+
+    <label for="email">E-posta adresi</label>
+    <input id="email" name="email" type="email" [(ngModel)]="email" autocomplete="email">
+
+    <ng-container *ngIf="authMode === 'REGISTER'">
+      <label for="username">Kullanıcı adı</label>
+      <input id="username" name="username" type="text" maxlength="50" [(ngModel)]="username" autocomplete="name">
+    </ng-container>
+
+    <label for="password">Şifre</label>
+    <input id="password" name="password" type="password" [(ngModel)]="password"
+      [attr.autocomplete]="authMode === 'LOGIN' ? 'current-password' : 'new-password'">
+
+    <button type="submit" [disabled]="isLoading">
+      {{ isLoading ? 'Bekleyin...' : authMode === 'LOGIN' ? 'Giriş Yap' : 'Hesap Oluştur' }}
+    </button>
+    <button type="button" class="link-button" (click)="toggleAuthMode()" [disabled]="isLoading">
+      {{ authMode === 'LOGIN' ? 'Hesabınız yok mu? Hesap oluşturun' : 'Hesabınız var mı? Giriş yapın' }}
+    </button>
+  </form>
+
+  <div *ngIf="errorMessage" class="error-box" role="alert">
+    {{ errorMessage }}
+  </div>
+
+  <ng-container *ngIf="currentUser">
+  <div class="user-bar">
+    <span>{{ currentUser.username }} ({{ currentUser.email }})</span>
+    <button type="button" class="link-button" (click)="logout()">Çıkış Yap</button>
   </div>
 
   <div class="tabs">
@@ -21,13 +45,9 @@
     <button [class.active]="analysisType === 'HISTORY'" (click)="setAnalysisType('HISTORY')">
       📂 Geçmiş Analizlerim
     </button>
-    <button [class.active]="analysisType === 'ADMIN'" (click)="setAnalysisType('ADMIN')">
+    <button *ngIf="isAdmin" [class.active]="analysisType === 'ADMIN'" (click)="setAnalysisType('ADMIN')">
       📊 Admin Dashboard
     </button>
-  </div>
-
-  <div *ngIf="errorMessage" class="error-box">
-    {{ errorMessage }}
   </div>
 
   <!-- Analiz Input Alanı (SADECE Email veya URL seçiliyse görünür) -->
@@ -38,7 +58,7 @@
       rows="8">
     </textarea>
     
-    <button (click)="analyzeContent()" [disabled]="isLoading || !emailContent.trim() || !email.trim()">
+    <button (click)="analyzeContent()" [disabled]="isLoading || !emailContent.trim()">
       <span *ngIf="!isLoading">Güvenlik Analizi Başlat</span>
       <span *ngIf="isLoading">Yapay Zeka İnceliyor...</span>
     </button>
@@ -117,4 +137,5 @@
       <p *ngIf="stats.commonThreats.length === 0">Henüz yeterli tehdit verisi yok.</p>
     </div>
   </div>
+  </ng-container>
 </div>

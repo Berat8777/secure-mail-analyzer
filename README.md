@@ -188,11 +188,14 @@ docker-compose up --build -d
 ```
 ## 🧪 Test Accounts
 
-The system is configured to link the analysis history to specific users. To prevent the use of real data, you can enter one of the following pre-configured test accounts into the "Email Address" field on the interface when testing the project:
+Users sign in with an email address and password, and can only see their own analysis history. You can create an account on the login screen or use one of the pre-configured test accounts below. The password of all of them is `123456`:
 
 * `test@analyzer.com`
-* `admin@analyzer.com`
+* `admin@analyzer.com` (admin, can also see the Admin Dashboard)
 * `demo@analyzer.com`
+
+> ⚠️ These accounts are for local testing only. Remove them from `BackendApplication.java` before exposing the application to the internet.
+
 ---
 
 ## Application URLs
@@ -255,8 +258,6 @@ secure-mail-analyzer/
 
 # 🔮 Future Improvements
 
-* JWT Authentication
-* Role-Based Authorization
 * Real-Time Notifications
 * SIEM Integration
 * PDF Analysis Reports

@@ -187,10 +187,14 @@ Container'ları başlatın.
 docker-compose up --build -d
 ```
 ## 🧪 Test Hesapları
-Sistem, analiz geçmişini belirli kullanıcılara bağlamak üzere yapılandırılmıştır. Gerçek veri kullanımını engellemek amacıyla, projeyi test ederken arayüzdeki "E-Posta Adresi" alanına aşağıdaki hazır test hesaplarından birini girebilirsiniz:
+Kullanıcılar e-posta adresi ve şifreyle giriş yapar, yalnızca kendi analiz geçmişini görür. Giriş ekranından hesap oluşturabilir veya aşağıdaki hazır test hesaplarından birini kullanabilirsiniz. Hepsinin şifresi `123456`:
+
 * `test@analyzer.com`
-* `admin@analyzer.com`
+* `admin@analyzer.com` (yönetici, Admin Dashboard'u da görür)
 * `demo@analyzer.com`
+
+> ⚠️ Bu hesaplar yalnızca yerel test içindir. Uygulamayı internete açmadan önce `BackendApplication.java` dosyasından kaldırın.
+
 ---
 
 ## Uygulama Adresleri
@@ -253,8 +257,6 @@ secure-mail-analyzer/
 
 # 🔮 Gelecek Geliştirmeler
 
-* JWT Authentication
-* Rol tabanlı yetkilendirme
 * Gerçek zamanlı bildirimler
 * SIEM entegrasyonu
 * PDF analiz raporu

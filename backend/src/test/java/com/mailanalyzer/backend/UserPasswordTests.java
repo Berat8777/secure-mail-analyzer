@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,10 +66,17 @@ class UserPasswordTests {
 
 	@Test
 	void historyDoesNotExposePassword() throws Exception {
-		User user = saveUserWithPassword("plain-secret");
+		User user = saveUserWithPassword(passwordEncoder.encode("plain-secret"));
 		analysisService.saveAnalysis(user, "MAIL", "content", "LOW", "[]");
 
-		mockMvc.perform(get("/api/analysis/history").param("email", EMAIL))
+		MockHttpSession session = (MockHttpSession) mockMvc.perform(post("/api/auth/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"email\":\"" + EMAIL + "\",\"password\":\"plain-secret\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.password").doesNotExist())
+				.andReturn().getRequest().getSession(false);
+
+		mockMvc.perform(get("/api/analysis/history").session(session))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$[0].user.email").value(EMAIL))
 				.andExpect(jsonPath("$[0].user.password").doesNotExist());
