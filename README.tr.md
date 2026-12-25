@@ -69,8 +69,15 @@ LLM servislerine ulaşılamadığı durumlarda sistem, yerel kural tabanlı anal
 # ✨ Temel Özellikler
 
 
+## 🔐 Giriş
+<img width="700" alt="Giriş ekranı" src="docs/images/login.png" />
+
+Kullanıcılar e-posta adresi ve şifreyle giriş yapar veya aynı ekrandan hesap oluşturur. Herkes yalnızca kendi analizlerini görür.
+
+---
+
 ## 📧 E-Posta Güvenlik Analizi
-<img width="1896" height="855" alt="Ekran görüntüsü 2026-08-03 232941" src="https://github.com/user-attachments/assets/0948627d-b8fb-4f47-9d71-0eab907091df" />
+<img width="700" alt="E-posta analizi ekranı" src="docs/images/email-analysis.png" />
 
 * Aciliyet dili analizi
 * Şüpheli kurum bildirimi tespiti
@@ -82,7 +89,7 @@ LLM servislerine ulaşılamadığı durumlarda sistem, yerel kural tabanlı anal
 ---
 
 ## 🔗 URL Güvenlik Analizi
-<img width="1896" height="857" alt="Ekran görüntüsü 2026-08-03 232956" src="https://github.com/user-attachments/assets/63eea8da-d8e1-4fbb-b258-cbbab014c4df" />
+<img width="700" alt="URL analizi ekranı" src="docs/images/url-analysis.png" />
 
 * HTTP / HTTPS kontrolü
 * Domain uzunluğu analizi
@@ -93,7 +100,8 @@ LLM servislerine ulaşılamadığı durumlarda sistem, yerel kural tabanlı anal
 ---
 
 ## 📜 Geçmiş Analizler
-<img width="1897" height="860" alt="Ekran görüntüsü 2026-08-03 233011" src="https://github.com/user-attachments/assets/7345c06d-2654-4ddc-b574-33f0864258f3" />
+<img width="700" alt="Geçmiş analizler ekranı" src="docs/images/history.png" />
+
 Sistem üzerinde gerçekleştirilen tüm e-posta ve URL tarama geçmişi PostgreSQL veritabanında güvenli bir şekilde saklanır. Kullanıcılar bu modül üzerinden:
 
 * Geçmişte yapılan tüm analizlerin liste görünümüne ulaşabilir,
@@ -101,7 +109,7 @@ Sistem üzerinde gerçekleştirilen tüm e-posta ve URL tarama geçmişi Postgre
 * Yapay zeka veya kural motoru tarafından üretilen detaylı güvenlik açıklamalarını ve tespit edilen tehditleri geriye dönük olarak gözden geçirebilir.
 ---
 ## 📊Yönetici Paneli
-<img width="1897" height="861" alt="Ekran görüntüsü 2026-08-03 233019" src="https://github.com/user-attachments/assets/80fc042c-6623-4e2d-b5d3-bb8502634b3d" />
+<img width="700" alt="Yönetici paneli" src="docs/images/admin-dashboard.png" />
 
 * Toplam analiz sayısı
 * Günlük analiz istatistikleri
