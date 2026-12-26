@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AppComponent } from './app';
 
-const API = 'http://localhost:8080/api';
+const API = '/api';
 
 describe('AppComponent', () => {
   let fixture: ComponentFixture<AppComponent>;
@@ -43,7 +43,7 @@ describe('AppComponent', () => {
     expect(page.querySelector('.tabs')).toBeNull();
   });
 
-  it('logs in with the session cookie enabled and opens the app', () => {
+  it('logs in and opens the app', () => {
     startWithoutSession();
     const app = fixture.componentInstance;
     app.email = ' a@example.com ';
@@ -51,7 +51,6 @@ describe('AppComponent', () => {
     app.submitAuth();
 
     const request = http.expectOne(`${API}/auth/login`);
-    expect(request.request.withCredentials).toBe(true);
     expect(request.request.body).toEqual({ email: 'a@example.com', password: 'secret' });
     request.flush({ email: 'a@example.com', username: 'A', role: 'USER' });
 
@@ -86,5 +85,23 @@ describe('AppComponent', () => {
     http.expectOne(`${API}/analysis/history`).flush(null, { status: 401, statusText: 'Unauthorized' });
     expect(page.querySelector('.auth-form')).toBeTruthy();
     expect(page.querySelector('.error-box')?.textContent).toContain('Oturumunuz sona erdi');
+  });
+
+  function analyze(source: 'AI' | 'RULES') {
+    startAs('USER');
+    fixture.componentInstance.emailContent = 'metin';
+    fixture.componentInstance.analyzeContent();
+    http.expectOne(`${API}/analysis/save`).flush({ riskLevel: 'HIGH', riskReasons: ['neden'], source });
+  }
+
+  it('says so when the result comes from the rules only', () => {
+    analyze('RULES');
+    expect(page.querySelector('.rules-notice')).toBeTruthy();
+  });
+
+  it('shows no notice for an AI result', () => {
+    analyze('AI');
+    expect(page.querySelector('.result-section')?.textContent).toContain('neden');
+    expect(page.querySelector('.rules-notice')).toBeNull();
   });
 });

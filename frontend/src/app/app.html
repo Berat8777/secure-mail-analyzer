@@ -16,6 +16,7 @@
     <label for="password">Şifre</label>
     <input id="password" name="password" type="password" [(ngModel)]="password"
       [attr.autocomplete]="authMode === 'LOGIN' ? 'current-password' : 'new-password'">
+    <small *ngIf="authMode === 'REGISTER'">En az 8 karakter</small>
 
     <button type="submit" [disabled]="isLoading">
       {{ isLoading ? 'Bekleyin...' : authMode === 'LOGIN' ? 'Giriş Yap' : 'Hesap Oluştur' }}
@@ -55,7 +56,8 @@
     <textarea 
       [(ngModel)]="emailContent" 
       [placeholder]="analysisType === 'EMAIL' ? 'Şüphelendiğiniz metni buraya yapıştırın...' : 'Şüphelendiğiniz bağlantıyı (URL) buraya yapıştırın...'"
-      rows="8">
+      rows="8"
+      maxlength="20000">
     </textarea>
     
     <button (click)="analyzeContent()" [disabled]="isLoading || !emailContent.trim()">
@@ -70,8 +72,11 @@
     <div class="risk-badge" [ngClass]="analysisResult.riskLevel">
       Risk Seviyesi: {{ analysisResult.riskLevel }}
     </div>
+    <p *ngIf="analysisResult.source === 'RULES'" class="rules-notice" role="status">
+      ⚠️ Yapay zeka şu an yanıt vermiyor. Bu sonuç yalnızca basit kurallara dayanıyor, tek başına güvenmeyin.
+    </p>
     <div class="reasons">
-      <h3>Tespit Edilen Tehditler:</h3>
+      <h3>{{ analysisResult.riskLevel === 'LOW' ? 'Değerlendirme:' : 'Tespit Edilen Tehditler:' }}</h3>
       <ul>
         <li *ngFor="let reason of analysisResult.riskReasons">{{ reason }}</li>
       </ul>
@@ -101,6 +106,7 @@
           <td class="truncate" [title]="item.content">{{ item.content }}</td>
           <td>
             <span class="risk-badge-small" [ngClass]="item.riskLevel">{{ item.riskLevel }}</span>
+            <span *ngIf="item.source === 'RULES'" class="rules-tag" title="Yapay zeka yanıt vermedi, sonuç yalnızca kurallara dayanıyor">kural</span>
           </td>
         </tr>
       </tbody>
@@ -132,7 +138,7 @@
     <div class="common-threats">
       <h3>En Sık Görülen Tehdit Tipleri</h3>
       <ul>
-        <li *ngFor="let threat of stats.commonThreats">{{ threat }}</li>
+        <li *ngFor="let item of stats.commonThreats">{{ item.threat }} ({{ item.count }})</li>
       </ul>
       <p *ngIf="stats.commonThreats.length === 0">Henüz yeterli tehdit verisi yok.</p>
     </div>

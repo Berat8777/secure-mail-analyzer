@@ -3,9 +3,36 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 
-const API_URL = 'http://localhost:8080/api';
-// Oturum çerezinin backend'e gönderilmesi için gerekli
-const WITH_SESSION = { withCredentials: true };
+// Aynı adresten sunulur: canlıda nginx, geliştirmede proxy.conf.json yönlendirir
+const API_URL = '/api';
+
+type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH';
+
+/** RULES: yapay zeka yanıt vermedi, sonuç yalnızca kurallara dayanıyor */
+type Source = 'AI' | 'RULES';
+
+interface AnalysisResult {
+  riskLevel: RiskLevel;
+  riskReasons: string[];
+  source: Source;
+}
+
+interface HistoryItem {
+  id: number;
+  contentType: string;
+  content: string;
+  riskLevel: RiskLevel;
+  source: Source | null;
+  createdAt: string;
+}
+
+interface Stats {
+  totalAnalyses: number;
+  highRisk: number;
+  mediumRisk: number;
+  lowRisk: number;
+  commonThreats: { threat: string; count: number }[];
+}
 
 interface CurrentUser {
   email: string;
@@ -21,7 +48,7 @@ interface CurrentUser {
   styleUrls: ['./app.css']
 })
 export class AppComponent implements OnInit {
-  stats: any = null;
+  stats: Stats | null = null;
   private readonly http = inject(HttpClient);
   private readonly cdr = inject(ChangeDetectorRef);
 
@@ -37,16 +64,16 @@ export class AppComponent implements OnInit {
   username = '';
   password = '';
 
-  analysisResult: any = null;
+  analysisResult: AnalysisResult | null = null;
   isLoading = false;
   errorMessage = '';
-  
+
   // Geçmiş verileri tutacak liste
-  historyList: any[] = []; 
+  historyList: HistoryItem[] = [];
 
   ngOnInit(): void {
     // Sayfa yenilendiğinde açık oturum varsa devam et
-    this.http.get<CurrentUser>(`${API_URL}/auth/me`, WITH_SESSION).subscribe({
+    this.http.get<CurrentUser>(`${API_URL}/auth/me`).subscribe({
       next: (user) => {
         this.currentUser = user;
         this.sessionChecked = true;
@@ -85,7 +112,7 @@ export class AppComponent implements OnInit {
       return;
     }
 
-    this.http.post(`${API_URL}/users/register`, { email, username, password: this.password }, WITH_SESSION)
+    this.http.post(`${API_URL}/users/register`, { email, username, password: this.password })
       .subscribe({
         next: () => this.login(email),
         error: (error) => this.handleError(error, 'Hesap oluşturulamadı.')
@@ -93,7 +120,7 @@ export class AppComponent implements OnInit {
   }
 
   private login(email: string): void {
-    this.http.post<CurrentUser>(`${API_URL}/auth/login`, { email, password: this.password }, WITH_SESSION)
+    this.http.post<CurrentUser>(`${API_URL}/auth/login`, { email, password: this.password })
       .subscribe({
         next: (user) => {
           this.resetSession();
@@ -105,7 +132,7 @@ export class AppComponent implements OnInit {
   }
 
   logout(): void {
-    this.http.post(`${API_URL}/auth/logout`, null, WITH_SESSION).subscribe({
+    this.http.post(`${API_URL}/auth/logout`, null).subscribe({
       next: () => {
         this.resetSession();
         this.cdr.detectChanges();
@@ -139,14 +166,14 @@ export class AppComponent implements OnInit {
 
   setAnalysisType(type: 'EMAIL' | 'URL' | 'HISTORY' | 'ADMIN') {
     this.analysisType = type;
-    this.emailContent = ''; 
+    this.emailContent = '';
     this.analysisResult = null;
     this.errorMessage = '';
 
-    if (type === 'ADMIN') { 
-      this.fetchStats(); 
+    if (type === 'ADMIN') {
+      this.fetchStats();
     }
-    
+
     // Geçmiş sekmesine geçilirse, veritabanından geçmişi çek
     if (type === 'HISTORY') {
       this.fetchHistory();
@@ -155,7 +182,7 @@ export class AppComponent implements OnInit {
 
   fetchStats(): void {
     this.isLoading = true;
-    this.http.get<any>(`${API_URL}/analysis/stats`, WITH_SESSION).subscribe({
+    this.http.get<Stats>(`${API_URL}/analysis/stats`).subscribe({
       next: (data) => {
         this.stats = data;
         this.isLoading = false;
@@ -167,7 +194,7 @@ export class AppComponent implements OnInit {
 
   fetchHistory(): void {
     this.isLoading = true;
-    this.http.get<any[]>(`${API_URL}/analysis/history`, WITH_SESSION)
+    this.http.get<HistoryItem[]>(`${API_URL}/analysis/history`)
       .subscribe({
         next: (data) => {
           this.historyList = data;
@@ -182,8 +209,8 @@ export class AppComponent implements OnInit {
     const content = this.emailContent.trim();
 
     if (!content) {
-      this.errorMessage = this.analysisType === 'EMAIL' 
-        ? 'Analiz metni boş bırakılamaz.' 
+      this.errorMessage = this.analysisType === 'EMAIL'
+        ? 'Analiz metni boş bırakılamaz.'
         : 'URL boş bırakılamaz.';
       return;
     }
@@ -193,44 +220,13 @@ export class AppComponent implements OnInit {
     this.analysisResult = null;
     this.cdr.detectChanges();
 
-    this.http.post<any>(`${API_URL}/analysis/save`, {
+    this.http.post<AnalysisResult>(`${API_URL}/analysis/save`, {
       contentType: this.analysisType,
       content
-    }, WITH_SESSION).subscribe({
+    }).subscribe({
       next: (response) => {
-        this.isLoading = false; 
-
-        try {
-          let riskLevel = response?.riskLevel ?? 'BILINMIYOR';
-          let reasons = response?.riskReasons ?? [];
-
-          if (typeof reasons === 'string') {
-            try {
-              reasons = JSON.parse(reasons);
-            } catch (e) {
-              reasons = [reasons];
-            }
-          }
-
-          if (!Array.isArray(reasons)) {
-            reasons = reasons ? [reasons] : [];
-          }
-
-          reasons = reasons.map((r: any) => {
-            if (typeof r === 'object' && r !== null) {
-              return r.description || r.text || r.reason || JSON.stringify(r);
-            }
-            return r;
-          });
-
-          this.analysisResult = {
-            riskLevel: riskLevel,
-            riskReasons: reasons
-          };
-        } catch (parseError) {
-          this.errorMessage = "Sunucudan gelen veri işlenirken hata oluştu.";
-        }
-
+        this.isLoading = false;
+        this.analysisResult = response;
         this.cdr.detectChanges();
       },
       error: (error) => this.handleError(error, 'Analiz sırasında bir hata oluştu.')
