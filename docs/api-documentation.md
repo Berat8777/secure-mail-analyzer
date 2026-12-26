@@ -1,73 +1,84 @@
-# API Dokümantasyonu (REST API)
+# API Dokümantasyonu
 
-Bu doküman, sistemin dış dünyaya açılan RESTful uç noktalarını (endpoints) listeler. CORS politikaları gereği tüm istekler `http://localhost:4200` adresine açıktır.
+Arayüz ve API aynı adresten sunulur: `/api` ile başlayan istekleri nginx backend'e yönlendirir.
 
-## Kimlik Doğrulama
-Giriş ve kayıt dışındaki tüm uç noktalar oturum gerektirir. Oturum, girişte verilen `HttpOnly` çerezle taşınır; istekler `withCredentials` ile gönderilmelidir. Oturum yoksa `401`, yetki yetersizse `403` döner.
+Giriş ve kayıt dışındaki tüm uç noktalar oturum gerektirir. Oturum, girişte verilen `HttpOnly` ve `SameSite=Strict` çerezle taşınır.
 
-| Method | URL                   | Gövde                           | Açıklama                                    |
-| :---   | :---                  | :---                            | :---                                        |
-| `POST` | `/api/users/register` | `email`, `username`, `password` | Hesap oluşturur. Rol her zaman `USER` olur. |
-| `POST` | `/api/auth/login`     | `email`, `password`             | Oturum açar, kullanıcı bilgisini döndürür.  |
-| `GET`  | `/api/auth/me`        | -                               | Oturumdaki kullanıcıyı döndürür.            |
-| `POST` | `/api/auth/logout`    | -                               | Oturumu kapatır (`204`).                    |
+| Durum | Anlamı |
+| :--- | :--- |
+| `400` | Eksik veya geçersiz bilgi |
+| `401` | Oturum yok ya da giriş bilgileri hatalı |
+| `403` | Yetki yetersiz |
+| `429` | İstek sınırı aşıldı |
 
-## 1. Yeni Analiz Oluşturma
-Sisteme şüpheli bir e-posta veya link göndererek yapay zeka destekli analiz sonucunu döndürür.
+## Kimlik doğrulama
 
-* **URL:** `/api/analysis/save`
-* **Method:** `POST`
-* **Headers:** `Content-Type: application/json`
+| Method | URL | Gövde | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/users/register` | `email`, `username`, `password` | Hesap oluşturur. Rol her zaman `USER` olur. Aynı adresten saatte 20 kayıt. |
+| `POST` | `/api/auth/login` | `email`, `password` | Oturum açar, kullanıcı bilgisini döndürür. 10 dakikada hesap başına 10, adres başına 100 deneme. |
+| `GET` | `/api/auth/me` | - | Oturumdaki kullanıcıyı döndürür. |
+| `POST` | `/api/auth/logout` | - | Oturumu kapatır (`204`). |
 
-**İstek Gövdesi (Request Body):**
+Şifre en az 8, en fazla 72 karakter olmalıdır.
+
+## Analiz yapma
+
+`POST /api/analysis/save`
+
 ```json
 {
-  "content": "Lütfen hesabınızı doğrulamak için acilen buraya tıklayın!",
-  "contentType": "EMAIL"
+  "content": "https://g00gle.com",
+  "contentType": "URL"
 }
 ```
 
-**Başarılı Yanıt (200 OK):**
+* `contentType`: `EMAIL` veya `URL`. Yazılmazsa `EMAIL`.
+* `content`: en fazla 20.000 karakter.
+* Kullanıcı başına dakikada 10, günde 100 analiz.
+
 ```json
 {
   "riskLevel": "HIGH",
-  "explanation": "Bu mesaj aciliyet dili kullanmaktadır. 'Acilen buraya tıklayın' ifadesi oltalama (phishing) saldırılarında sıkça görülen bir sosyal mühendislik taktiğidir.",
-  "timestamp": "2026-08-04T10:15:30Z"
+  "riskReasons": ["'google' markasını taklit eden bir adres: g00gle.com"],
+  "source": "RULES"
 }
 ```
 
-## 2. Kullanıcı Geçmişini Getirme
-Oturumdaki kullanıcının daha önce yaptığı analizleri getirir. Başka bir kullanıcının geçmişi istenemez.
+* `riskLevel`: `LOW`, `MEDIUM` veya `HIGH`.
+* `source`: `AI` ise sonuç Gemini'den gelmiştir. `RULES` ise Gemini yanıt vermemiş, sonuç yalnızca kurallardan gelmiştir.
 
-* **URL:** `/api/analysis/history`
-* **Method:** `GET`
+## Geçmiş
 
-**Başarılı Yanıt (200 OK):**
+`GET /api/analysis/history`, oturumdaki kullanıcının analizlerini yeniden eskiye döndürür. Başka bir kullanıcının geçmişi istenemez.
+
 ```json
 [
   {
     "id": 1,
-    "type": "LINK",
-    "content": "[http://secure-login-update-account.com](http://secure-login-update-account.com)",
+    "contentType": "URL",
+    "content": "https://g00gle.com",
     "riskLevel": "HIGH",
-    "created_at": "2026-08-03T14:20:00Z"
+    "source": "RULES",
+    "createdAt": "2026-08-03T14:20:00"
   }
 ]
 ```
 
-## 3. Admin İstatistikleri
-Admin dashboard üzerinde gösterilen toplam analiz sayısı ve risk dağılımlarını döndürür. Yalnızca `ADMIN` rolü erişebilir.
+Eski kayıtlarda `source` `null` olabilir.
 
-* **URL:** `/api/analysis/stats`
-* **Method:** `GET`
+## İstatistikler
 
-**Başarılı Yanıt (200 OK):**
+`GET /api/analysis/stats`, yalnızca `ADMIN` rolü.
+
 ```json
 {
   "totalAnalyses": 150,
-  "highRiskCount": 45,
-  "mediumRiskCount": 30,
-  "lowRiskCount": 75,
-  "mostCommonRiskType": "Phishing Link"
+  "highRisk": 45,
+  "mediumRisk": 30,
+  "lowRisk": 75,
+  "commonThreats": [
+    { "threat": "Marka taklidi", "count": 28 }
+  ]
 }
 ```

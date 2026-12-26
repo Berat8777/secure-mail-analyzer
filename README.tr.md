@@ -1,280 +1,137 @@
-# 🛡️ Secure Mail & URL Analyzer Platform
+# 🛡️ Secure Mail & URL Analyzer
 
 🇬🇧 [Read in English](README.md)
 
-<p align="center">
+[![CI](https://github.com/Berat8777/secure-mail-analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/Berat8777/secure-mail-analyzer/actions/workflows/ci.yml)
+![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-4-6DB33F?logo=springboot)
+![Angular](https://img.shields.io/badge/Angular-22-DD0031?logo=angular)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791?logo=postgresql)
 
-![Java](https://img.shields.io/badge/Java-21-orange?style=for-the-badge\&logo=openjdk)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.x-6DB33F?style=for-the-badge\&logo=springboot)
-![Angular](https://img.shields.io/badge/Angular-20-DD0031?style=for-the-badge\&logo=angular)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791?style=for-the-badge\&logo=postgresql)
-![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED?style=for-the-badge\&logo=docker)
-![Kubernetes](https://img.shields.io/badge/Kubernetes-Ready-326CE5?style=for-the-badge\&logo=kubernetes)
+E-postaları ve bağlantıları oltalama (phishing) belirtilerine karşı inceleyen bir web uygulaması. Metin Google Gemini'ye gönderilir, aynı anda küçük bir kural motoru da metni inceler. Gemini'ye ulaşılamazsa sonuç yalnızca kurallardan gelir ve ekranda bu belirtilir.
 
-</p>
+Bu bir öğrenme projesidir. "LOW" sonucu içeriğin güvenli olduğunu değil, şüpheli bir şey bulunamadığını gösterir.
 
-Kurumsal düzeyde geliştirilen **Secure Mail & URL Analyzer**, yapay zeka (**Google Gemini LLM**) ve akıllı **kural tabanlı hibrit analiz motoru** kullanarak e-posta içeriklerini ve URL'leri oltalama (Phishing), sosyal mühendislik ve zararlı bağlantılara karşı analiz eden bir **Siber Güvenlik Analiz Platformudur**.
+## Ekranlar
 
-LLM servislerine ulaşılamadığı durumlarda sistem, yerel kural tabanlı analiz motoruna otomatik geçiş yaparak kesintisiz hizmet sunmaya devam eder.
-
----
-
-# 🚀 Proje Mimarisi
-
-```text
-                     +----------------------+
-                     |    Angular Frontend  |
-                     +----------+-----------+
-                                |
-                                |
-                     REST API (HTTP/JSON)
-                                |
-                                ▼
-                  +----------------------------+
-                  | Spring Boot Backend (Java) |
-                  +------------+---------------+
-                               |
-            +------------------+------------------+
-            |                                     |
-            ▼                                     ▼
- +-----------------------+          +---------------------------+
- | Google Gemini LLM API |          | Rule-Based Security Engine|
- +-----------------------+          +---------------------------+
-            |                                     |
-            +------------------+------------------+
-                               |
-                               ▼
-                     +------------------+
-                     | PostgreSQL 15 DB |
-                     +------------------+
-```
-
----
-
-# 🛠️ Kullanılan Teknolojiler
-
-| Katman        | Teknoloji                                        |
-| ------------- | ------------------------------------------------ |
-| Backend       | Java 21, Spring Boot, Spring Data JPA, Hibernate |
-| Frontend      | Angular, TypeScript                              |
-| Database      | PostgreSQL 15                                    |
-| AI            | Google Gemini LLM                                |
-| Container     | Docker, Docker Compose                           |
-| Orchestration | Kubernetes                                       |
-| API           | RESTful API                                      |
-| Build Tool    | Maven                                            |
-
----
-
-# ✨ Temel Özellikler
-
-
-## 🔐 Giriş
+### Giriş
 <img width="700" alt="Giriş ekranı" src="docs/images/login.png" />
 
 Kullanıcılar e-posta adresi ve şifreyle giriş yapar veya aynı ekrandan hesap oluşturur. Herkes yalnızca kendi analizlerini görür.
 
----
-
-## 📧 E-Posta Güvenlik Analizi
+### E-posta analizi
 <img width="700" alt="E-posta analizi ekranı" src="docs/images/email-analysis.png" />
 
-* Aciliyet dili analizi
-* Şüpheli kurum bildirimi tespiti
-* Kimlik bilgisi (TC, şifre vb.) taleplerinin tespiti
-* Sosyal mühendislik analizi
-* Güvensiz bağlantı kontrolü
-* Yapay zeka destekli risk değerlendirmesi
-
----
-
-## 🔗 URL Güvenlik Analizi
+### URL analizi
 <img width="700" alt="URL analizi ekranı" src="docs/images/url-analysis.png" />
 
-* HTTP / HTTPS kontrolü
-* Domain uzunluğu analizi
-* Marka taklidi (Brand Impersonation)
-* Şüpheli karakter kullanımı
-* Phishing risk değerlendirmesi
-
----
-
-## 📜 Geçmiş Analizler
+### Geçmiş
 <img width="700" alt="Geçmiş analizler ekranı" src="docs/images/history.png" />
 
-Sistem üzerinde gerçekleştirilen tüm e-posta ve URL tarama geçmişi PostgreSQL veritabanında güvenli bir şekilde saklanır. Kullanıcılar bu modül üzerinden:
-
-* Geçmişte yapılan tüm analizlerin liste görünümüne ulaşabilir,
-* Hedef içeriklerin tespit edilen **Risk Seviyelerini (Yüksek, Orta, Düşük)** ve risk puanlarını inceleyebilir,
-* Yapay zeka veya kural motoru tarafından üretilen detaylı güvenlik açıklamalarını ve tespit edilen tehditleri geriye dönük olarak gözden geçirebilir.
----
-## 📊Yönetici Paneli
+### Yönetici paneli
 <img width="700" alt="Yönetici paneli" src="docs/images/admin-dashboard.png" />
 
-* Toplam analiz sayısı
-* Günlük analiz istatistikleri
-* Risk dağılımı
+Toplam analiz sayısını, yüksek, orta ve düşük riskli analizlerin sayısını ve en sık görülen tehdit tiplerini gösterir.
 
-  * 🟥 Yüksek
-  * 🟨 Orta
-  * 🟩 Düşük
-* En sık karşılaşılan tehdit türleri
-* Son yapılan analizler
+## Bir analiz nasıl yapılır
 
-görüntülenebilir.
+```mermaid
+flowchart LR
+  B[Tarayıcı] --> N[nginx + Angular]
+  N -->|"/api"| S[Spring Boot]
+  S --> R[Kural motoru]
+  S --> G[Google Gemini]
+  S --> P[(PostgreSQL)]
+```
 
----
+1. **Kurallar** şunları arar:
+   * markaya ait olmayan adreslerde geçen marka adları, `g00gle.com` gibi benzer yazımlar dahil
+   * şifresiz HTTP bağlantıları, IP adresleri, kısaltılmış bağlantılar, gizlenmiş adresler (`user@host`) ve oltalamada sık kullanılan alan adı uzantıları
+   * şifre, kimlik veya kart bilgisi istekleri, hesap kapatma tehditleri ve acele ettiren ifadeler (Türkçe ve İngilizce)
+2. **Gemini** aynı metni okur; risk seviyesini, nedenleri ve tehdit tiplerini sabit bir JSON biçiminde döndürür. İncelenen metin, talimatlardan ayrı olarak veri diye gönderilir. Biçime uymayan yanıt kabul edilmez.
+3. Kurallar HIGH, Gemini LOW derse sonuç MEDIUM olur. Böylece modeli "güvenli" demeye ikna eden bir mesaj yine de uyarı verir.
+4. Gemini yanıt vermezse kuralların sonucu kullanılır ve bu belirtilir.
 
-# 🧠 Hibrit Güvenlik Motoru
-
-Platform iki farklı analiz yöntemini birlikte kullanır.
-
-### 1. Yapay Zeka Analizi
-
-Google Gemini LLM;
-
-* içerik analizi
-* bağlam değerlendirmesi
-* sosyal mühendislik tespiti
-* risk puanlaması
-
-işlemlerini gerçekleştirir.
-
-### 2. Fallback Rule Engine
-
-LLM servisine erişilemediğinde;
-
-* Regex tabanlı kontroller
-* Anahtar kelime analizi
-* URL güvenlik kontrolleri
-* Risk puanlama algoritması
-
-devreye girerek sistemin çalışmasını sürdürmesini sağlar.
-
----
-
-# 🗄️ Veritabanı
-
-Platform PostgreSQL kullanmaktadır.
-
-Saklanan veriler:
-
-* Analiz edilen e-posta
-* Analiz edilen URL
-* Risk seviyesi
-* Risk puanı
-* Tespit edilen tehditler
-* Analiz zamanı
-* Yapay zeka cevabı
-
----
-
-# 🐳 Docker ile Kurulum
-
-Projeyi klonlayın.
+## Docker ile çalıştırma
 
 ```bash
 git clone https://github.com/Berat8777/secure-mail-analyzer.git
-```
-
-Proje dizinine girin.
-
-```bash
 cd secure-mail-analyzer
+cp .env.example .env   # DB_PASSWORD değerini, varsa GEMINI_API_KEY değerini yazın
+docker compose up --build -d
 ```
 
-`.env` dosyasını oluşturup kendi veritabanı şifrenizi ve Gemini API anahtarınızı yazın. `GEMINI_MODEL` isteğe bağlıdır, kullanılacak Gemini modelini belirler.
+http://localhost:4200 adresini açıp hesap oluşturun. API http://localhost:8080 adresinde, veritabanı 5432 portundadır; ikisine de yalnızca kendi bilgisayarınızdan erişilir.
+
+| Değişken | Ne işe yarar |
+|---|---|
+| `DB_PASSWORD` | Veritabanı şifresi, zorunlu |
+| `GEMINI_API_KEY` | Gemini anahtarı. Yoksa yalnızca kurallar kullanılır |
+| `GEMINI_MODEL` | Gemini modeli, isteğe bağlı |
+| `DEMO_USERS_ENABLED`, `DEMO_USER_PASSWORD` | Seçtiğiniz şifreyle `test@analyzer.example` ve `admin@analyzer.example` hesaplarını oluşturur. Varsayılan olarak kapalıdır, yalnızca yerel deneme içindir |
+
+Kendi hesabınızı yönetici yapmak için:
 
 ```bash
-cp .env.example .env
+docker compose exec postgres psql -U postgres -d mail_analyzer \
+  -c "UPDATE users SET role = 'ADMIN' WHERE email = 'siz@example.com';"
 ```
 
-Container'ları başlatın.
+> **Eski bir kurulumu güncelliyorsanız:** önceki sürümler, biri yönetici olmak üzere, şifresi `123456` olan hesaplar oluşturuyordu. Siz silene veya şifrelerini değiştirene kadar veritabanınızda kalırlar. `SELECT id, email, role FROM users;` ile kontrol edin.
+
+## Geliştirme
+
+Java 21, Maven, Node.js 22 ve PostgreSQL gerekir (`docker compose up -d postgres`).
 
 ```bash
-docker-compose up --build -d
+# API: http://localhost:8080
+cd backend
+SPRING_DATASOURCE_PASSWORD=... GEMINI_API_KEY=... mvn spring-boot:run
+
+# Arayüz: http://localhost:4200, /api istekleri 8080 portuna yönlendirilir
+cd frontend
+npm ci
+npm start
 ```
-## 🧪 Test Hesapları
-Kullanıcılar e-posta adresi ve şifreyle giriş yapar, yalnızca kendi analiz geçmişini görür. Giriş ekranından hesap oluşturabilir veya aşağıdaki hazır test hesaplarından birini kullanabilirsiniz. Hepsinin şifresi `123456`:
 
-* `test@analyzer.com`
-* `admin@analyzer.com` (yönetici, Admin Dashboard'u da görür)
-* `demo@analyzer.com`
+Testler: `backend` içinde `mvn verify` (PostgreSQL gerekir), `frontend` içinde `npx ng test --watch=false`. İkisi de her push'ta çalışır.
 
-> ⚠️ Bu hesaplar yalnızca yerel test içindir. Uygulamayı internete açmadan önce `BackendApplication.java` dosyasından kaldırın.
+## Kubernetes
 
----
-
-## Uygulama Adresleri
-
-| Servis      | Adres                 |
-| ----------- | --------------------- |
-| Frontend    | http://localhost:4200 |
-| Backend API | http://localhost:8080 |
-
----
-
-# ☸️ Kubernetes Dağıtımı
-
-Projeyi Minikube veya Docker Desktop Kubernetes üzerinde ayağa kaldırmak için YAML dosyaları modüler olarak ayrılmıştır. Terminalde sırasıyla şu komutları çalıştırabilirsiniz:
+`k8s/` içindeki dosyalar Minikube veya Docker Desktop içindir ve bilgisayarınızda derlenen imajları kullanır:
 
 ```bash
-# Önce Secret dosyasını oluşturup kendi değerlerinizi yazın (git bu dosyayı yok sayar):
-cp k8s/secret.yaml.example k8s/secret.yaml
+# Yalnızca Minikube: imajları onun Docker'ında derleyin
+eval $(minikube docker-env)
 
-# Tüm mikroservisleri ve veritabanını tek seferde ayağa kaldırmak için:
+docker build -t secure-mail-analyzer-backend:latest backend
+docker build -t secure-mail-analyzer-frontend:latest frontend
+
+cp k8s/secret.yaml.example k8s/secret.yaml   # kendi değerlerinizi yazın, git bu dosyayı yok sayar
 kubectl apply -f k8s/
-
-# Veya ayrı ayrı başlatmak isterseniz:
-kubectl apply -f k8s/secret.yaml
-kubectl apply -f k8s/database.yaml
-kubectl apply -f k8s/backend.yaml
-kubectl apply -f k8s/frontend.yaml
-```
----
-
-# 📁 Proje Yapısı
-
-```text
-secure-mail-analyzer/
-│
-├── backend/
-│   ├── src/
-│   ├── Dockerfile
-│   └── pom.xml
-│
-├── frontend/
-│   ├── src/
-│   ├── Dockerfile
-│   └── package.json
-│
-├── k8s/
-│   ├── database.yaml
-│   ├── backend.yaml
-│   └── frontend.yaml
-│
-├── docs/
-│   ├── api_documentation.md
-│   └── database_schema.md
-│
-├── docker-compose.yml
-└── README.md
 ```
 
+Arayüz, düğümün 30080 portundadır.
+
+## İnternete açmadan önce
+
+* HTTPS üzerinden yayınlayın ve backend'de `SESSION_COOKIE_SECURE=true` yapın.
+* nginx'in önünde başka bir proxy varsa giriş ve kayıt sınırlarında bütün ziyaretçiler o proxy'nin adresini paylaşır. Bunun için nginx'in `real_ip` ayarlarını yapın.
+* İncelenen metin veritabanında olduğu gibi saklanır ve Google'a gönderilir. Kullanıcılarınıza bunu söyleyin.
+* Oturumlar ve istek sınırları bellekte tutulur; yeniden başlatınca sıfırlanır ve yalnızca tek backend ile çalışır.
+
+## Belgeler
+
+* [API](docs/api-documentation.md)
+* [Veritabanı şeması](docs/database-schema.md)
+
+## Sonraki fikirler
+
+* E-posta eklerinin incelenmesi
+* VirusTotal, WHOIS ve DNS sorguları
+* PDF raporu
+* Başka dil modelleri için destek
+
 ---
-
-# 🔮 Gelecek Geliştirmeler
-
-* Gerçek zamanlı bildirimler
-* SIEM entegrasyonu
-* PDF analiz raporu
-* Dosya (Ek) güvenlik analizi
-* VirusTotal entegrasyonu
-* WHOIS ve DNS sorguları
-* Çoklu LLM desteği (Gemini, OpenAI, Claude)
-
----
-
-# 👨‍💻 Geliştirici
 
 **Ali Berat Algün**

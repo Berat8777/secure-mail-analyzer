@@ -1,29 +1,28 @@
-# Veritabanı Şeması (Database Schema)
+# Veritabanı Şeması
 
-Bu doküman, Secure Mail Analyzer projesinin PostgreSQL veritabanı yapısını açıklar. Sistemde veri bütünlüğünü sağlamak için ilişkisel veritabanı modeli kullanılmıştır.
+PostgreSQL. Tablolar, uygulama açılırken `backend/src/main/java/com/mailanalyzer/entity` altındaki sınıflardan oluşturulur (`ddl-auto=update`).
 
-## 1. `users` Tablosu
-Sisteme giriş yapan kullanıcıların ve yetki rollerinin tutulduğu ana tablodur.
+## `users`
 
-| Sütun Adı  | Veri Tipi | Özellikler                  | Açıklama                                  |
-| :---       | :---      | :---                        | :---                                      |
-| `id`       | BIGINT    | Primary Key, Auto Increment | Kullanıcının benzersiz kimliği            |
-| `email`    | VARCHAR   | Unique, Not Null            | Giriş için kullanılan e-posta adresi      |
-| `username` | VARCHAR   | Not Null                    | Kullanıcının görünen adı                  |
-| `password` | VARCHAR   | Not Null                    | BCrypt ile hashlenmiş şifre               |
-| `role`     | VARCHAR   | Default: 'USER'             | Yetkilendirme rolü (Örn: USER, ADMIN)     |
+| Sütun | Tip | Özellikler | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `id` | INTEGER | Birincil anahtar, otomatik artar | |
+| `email` | VARCHAR(100) | Benzersiz, boş olamaz | Girişte kullanılan adres |
+| `username` | VARCHAR(50) | Boş olamaz | Görünen ad |
+| `password` | VARCHAR(100) | Boş olamaz | BCrypt ile hashlenmiş şifre |
+| `role` | VARCHAR(20) | | `USER` veya `ADMIN` |
+| `created_at` | TIMESTAMP | | Kayıt zamanı |
 
-## 2. `analyses` Tablosu (Analiz Geçmişi)
-Kullanıcıların gerçekleştirdiği mail ve link güvenlik analizlerinin sonuçlarını saklar.
+## `analyses`
 
-| Sütun Adı         | Veri Tipi | Özellikler                  | Açıklama                                      |
-| :---              | :---      | :---                        | :---                                          |
-| `id`              | BIGINT    | Primary Key, Auto Increment | Analizin benzersiz kimliği                    |
-| `user_email`      | VARCHAR   | Foreign Key                 | Analizi yapan kullanıcı (users.email ile eşleşir)|
-| `content`         | TEXT      | Not Null                    | Analiz edilen şüpheli metin veya link         |
-| `type`            | VARCHAR   | Not Null                    | İçerik tipi (Örn: MAIL, LINK)                 |
-| `risk_level`      | VARCHAR   | Not Null                    | Risk seviyesi (LOW, MEDIUM, HIGH)             |
-| `analysis_result` | TEXT      | Not Null                    | Yapay zeka (LLM) tarafından üretilen rapor    |
-| `created_at`      | TIMESTAMP | Default: CURRENT_TIMESTAMP  | Analizin yapıldığı tarih ve saat              |
-
-> **Not:** Veritabanı başlangıç verileri (Seed Data) uygulamanın `CommandLineRunner` arayüzü üzerinden Spring Boot ayağa kalkarken otomatik olarak enjekte edilmektedir.
+| Sütun | Tip | Özellikler | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `id` | INTEGER | Birincil anahtar, otomatik artar | |
+| `user_id` | INTEGER | `users.id`, boş olamaz | Analizi yapan kullanıcı |
+| `content_type` | VARCHAR(20) | Boş olamaz | `EMAIL` veya `URL` |
+| `content` | TEXT | Boş olamaz | İncelenen metin |
+| `risk_level` | VARCHAR(20) | Boş olamaz | `LOW`, `MEDIUM` veya `HIGH` |
+| `risk_reasons` | JSONB | | Kullanıcıya gösterilen nedenler (metin listesi) |
+| `threat_types` | JSONB | | Bulunan tehdit tipleri (`ThreatType` adları). Eski kayıtlarda boştur |
+| `source` | VARCHAR(10) | | `AI` veya `RULES`. Eski kayıtlarda boştur |
+| `created_at` | TIMESTAMP | | Analiz zamanı |

@@ -1,280 +1,139 @@
-# 🛡️ Secure Mail & URL Analyzer Platform
+# 🛡️ Secure Mail & URL Analyzer
 
 🇹🇷 [Türkçe oku](README.tr.md)
 
-<p align="center">
+[![CI](https://github.com/Berat8777/secure-mail-analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/Berat8777/secure-mail-analyzer/actions/workflows/ci.yml)
+![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-4-6DB33F?logo=springboot)
+![Angular](https://img.shields.io/badge/Angular-22-DD0031?logo=angular)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791?logo=postgresql)
 
-![Java](https://img.shields.io/badge/Java-21-orange?style=for-the-badge&logo=openjdk)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.x-6DB33F?style=for-the-badge&logo=springboot)
-![Angular](https://img.shields.io/badge/Angular-20-DD0031?style=for-the-badge&logo=angular)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791?style=for-the-badge&logo=postgresql)
-![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED?style=for-the-badge&logo=docker)
-![Kubernetes](https://img.shields.io/badge/Kubernetes-Ready-326CE5?style=for-the-badge&logo=kubernetes)
+A web application that checks emails and URLs for signs of phishing. The text is sent to Google Gemini, and a small rule engine looks at it at the same time. If Gemini cannot be reached, the result comes from the rules alone and the screen says so.
 
-</p>
+This is a learning project. A "LOW" result means nothing suspicious was found, not that the content is safe.
 
-**Secure Mail & URL Analyzer** is an enterprise-grade **Cybersecurity Analysis Platform** that leverages **Artificial Intelligence (Google Gemini LLM)** together with an intelligent **rule-based hybrid analysis engine** to analyze emails and URLs against phishing attacks, social engineering attempts, and malicious links.
+> The interface is in Turkish.
 
-If the LLM service becomes unavailable, the platform automatically switches to its local rule-based analysis engine, ensuring uninterrupted service availability.
+## Screens
 
----
-
-# 🚀 Project Architecture
-
-```text
-                     +----------------------+
-                     |    Angular Frontend  |
-                     +----------+-----------+
-                                |
-                                |
-                     REST API (HTTP/JSON)
-                                |
-                                ▼
-                  +----------------------------+
-                  | Spring Boot Backend (Java) |
-                  +------------+---------------+
-                               |
-            +------------------+------------------+
-            |                                     |
-            ▼                                     ▼
- +-----------------------+          +---------------------------+
- | Google Gemini LLM API |          | Rule-Based Security Engine|
- +-----------------------+          +---------------------------+
-            |                                     |
-            +------------------+------------------+
-                               |
-                               ▼
-                     +------------------+
-                     | PostgreSQL 15 DB |
-                     +------------------+
-```
-
----
-
-# 🛠️ Technologies Used
-
-| Layer | Technology |
-|--------|------------|
-| Backend | Java 21, Spring Boot, Spring Data JPA, Hibernate |
-| Frontend | Angular, TypeScript |
-| Database | PostgreSQL 15 |
-| AI | Google Gemini LLM |
-| Containerization | Docker, Docker Compose |
-| Orchestration | Kubernetes |
-| API | RESTful API |
-| Build Tool | Maven |
-
----
-
-# ✨ Core Features
-
-## 🔐 Login
+### Sign in
 <img width="700" alt="Login screen" src="docs/images/login.png" />
 
 Users sign in with an email address and password, or create an account on the same screen. Each user can only see their own analyses.
 
----
-
-## 📧 Email Security Analysis
+### Email analysis
 <img width="700" alt="Email analysis screen" src="docs/images/email-analysis.png" />
 
-* Urgency language detection
-* Suspicious organization detection
-* Credential request detection (ID numbers, passwords, etc.)
-* Social engineering analysis
-* Unsafe link detection
-* AI-powered risk assessment
-
----
-
-## 🔗 URL Security Analysis
+### URL analysis
 <img width="700" alt="URL analysis screen" src="docs/images/url-analysis.png" />
 
-* HTTP / HTTPS validation
-* Domain length analysis
-* Brand impersonation detection
-* Suspicious character analysis
-* Phishing risk assessment
-
----
-## 📜 Analysis History
+### History
 <img width="700" alt="Analysis history screen" src="docs/images/history.png" />
 
-All email and URL scanning history performed on the system is securely stored in the PostgreSQL database. Through this module, users can:
-
-* Access the list view of all past analyses,
-* Examine the determined **Risk Levels (High, Medium, Low)** and risk scores of target contents,
-* Review detailed security explanations and detected threats generated by the AI or rule engine retrospectively.
----
-## 📊 Admin Dashboard
+### Admin dashboard
 <img width="700" alt="Admin dashboard" src="docs/images/admin-dashboard.png" />
 
-The administrator dashboard provides:
+Shows the total number of analyses, how many were high, medium or low risk, and the most common threat types.
 
-* Total number of analyses
-* Daily analysis statistics
-* Risk distribution
+## How an analysis works
 
-  * 🟥 High
-  * 🟨 Medium
-  * 🟩 Low
+```mermaid
+flowchart LR
+  B[Browser] --> N[nginx + Angular]
+  N -->|"/api"| S[Spring Boot]
+  S --> R[Rule engine]
+  S --> G[Google Gemini]
+  S --> P[(PostgreSQL)]
+```
 
-* Most common threat categories
-* Recent analyses
+1. **The rules** look for:
+   * brand names in addresses that do not belong to the brand, including lookalikes such as `g00gle.com`
+   * plain HTTP links, IP addresses, link shorteners, hidden hosts (`user@host`) and domain endings that are common in phishing
+   * requests for passwords, ID numbers or card details, threats to close an account, and pressure to act quickly (Turkish and English)
+2. **Gemini** reads the same text and returns a risk level, the reasons and the threat types in a fixed JSON format. The analysed text is passed as data, separate from the instructions. An answer that does not fit the format is rejected.
+3. If the rules say HIGH and Gemini says LOW, the result becomes MEDIUM, so a message that talks the model into a "safe" answer still raises a warning.
+4. If Gemini does not answer, the result of the rules is used and marked as such.
 
----
-
-# 🧠 Hybrid Security Engine
-
-The platform combines two different analysis approaches.
-
-### 1. Artificial Intelligence Analysis
-
-Google Gemini LLM performs:
-
-* Content analysis
-* Context evaluation
-* Social engineering detection
-* Risk scoring
-
----
-
-### 2. Fallback Rule Engine
-
-If the LLM service is unavailable, the system automatically switches to the local analysis engine, which performs:
-
-* Regex-based validation
-* Keyword analysis
-* URL security validation
-* Risk scoring algorithms
-
-This ensures uninterrupted platform availability.
-
----
-
-# 🗄️ Database
-
-The platform uses PostgreSQL.
-
-Stored data includes:
-
-* Analyzed email content
-* Analyzed URL
-* Risk level
-* Risk score
-* Detected threats
-* Analysis timestamp
-* AI-generated response
-
----
-
-# 🐳 Docker Installation
-
-Clone the repository.
+## Run with Docker
 
 ```bash
 git clone https://github.com/Berat8777/secure-mail-analyzer.git
-```
-
-Navigate to the project directory.
-
-```bash
 cd secure-mail-analyzer
+cp .env.example .env   # set DB_PASSWORD, and GEMINI_API_KEY if you have one
+docker compose up --build -d
 ```
 
-Create your `.env` file and fill in your own database password and Gemini API key. `GEMINI_MODEL` is optional and selects the Gemini model.
+Open http://localhost:4200 and create an account. The API is also available on http://localhost:8080 and the database on port 5432, both only from your own machine.
+
+| Variable | Purpose |
+|---|---|
+| `DB_PASSWORD` | Database password, required |
+| `GEMINI_API_KEY` | Gemini key. Without it only the rules are used |
+| `GEMINI_MODEL` | Gemini model, optional |
+| `DEMO_USERS_ENABLED`, `DEMO_USER_PASSWORD` | Creates `test@analyzer.example` and `admin@analyzer.example` with the password you choose. Off by default, for local testing only |
+
+To make one of your own accounts an administrator:
 
 ```bash
-cp .env.example .env
+docker compose exec postgres psql -U postgres -d mail_analyzer \
+  -c "UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com';"
 ```
 
-Build and start the containers.
+> **Upgrading an old installation:** earlier versions created accounts with the password `123456`, including an administrator. They stay in your database until you delete them or change their password. Check with `SELECT id, email, role FROM users;`.
+
+## Develop
+
+You need Java 21, Maven, Node.js 22 and PostgreSQL (`docker compose up -d postgres`).
 
 ```bash
-docker-compose up --build -d
+# API on http://localhost:8080
+cd backend
+SPRING_DATASOURCE_PASSWORD=... GEMINI_API_KEY=... mvn spring-boot:run
+
+# Interface on http://localhost:4200, /api is forwarded to port 8080
+cd frontend
+npm ci
+npm start
 ```
-## 🧪 Test Accounts
 
-Users sign in with an email address and password, and can only see their own analysis history. You can create an account on the login screen or use one of the pre-configured test accounts below. The password of all of them is `123456`:
+Tests: `mvn verify` in `backend` (needs PostgreSQL), `npx ng test --watch=false` in `frontend`. Both run on every push.
 
-* `test@analyzer.com`
-* `admin@analyzer.com` (admin, can also see the Admin Dashboard)
-* `demo@analyzer.com`
+## Kubernetes
 
-> ⚠️ These accounts are for local testing only. Remove them from `BackendApplication.java` before exposing the application to the internet.
-
----
-
-## Application URLs
-
-| Service | Address |
-|---------|---------|
-| Frontend | http://localhost:4200 |
-| Backend API | http://localhost:8080 |
-
----
-
-# ☸️ Kubernetes Deployment
-
-To deploy the project on Minikube or Docker Desktop Kubernetes, the YAML files have been modularly separated. You can run the following commands in the terminal:
+The files in `k8s/` are meant for Minikube or Docker Desktop and use images built on your machine:
 
 ```bash
-# Create the Secret file first and put your own values in it (it is git-ignored):
-cp k8s/secret.yaml.example k8s/secret.yaml
+# Minikube only: build inside its Docker
+eval $(minikube docker-env)
 
-# To deploy all microservices and the database at once:
+docker build -t secure-mail-analyzer-backend:latest backend
+docker build -t secure-mail-analyzer-frontend:latest frontend
+
+cp k8s/secret.yaml.example k8s/secret.yaml   # put your own values in it, git ignores this file
 kubectl apply -f k8s/
-
-# Or if you want to start them individually:
-kubectl apply -f k8s/secret.yaml
-kubectl apply -f k8s/database.yaml
-kubectl apply -f k8s/backend.yaml
-kubectl apply -f k8s/frontend.yaml
-```
----
-
-# 📁 Project Structure
-
-```text
-secure-mail-analyzer/
-│
-├── backend/
-│   ├── src/
-│   ├── Dockerfile
-│   └── pom.xml
-│
-├── frontend/
-│   ├── src/
-│   ├── Dockerfile
-│   └── package.json
-│
-├── k8s/
-│   ├── database.yaml
-│   ├── backend.yaml
-│   └── frontend.yaml
-│
-├── docs/
-│   ├── api_documentation.md
-│   └── database_schema.md
-│
-├── docker-compose.yml
-└── README.md
 ```
 
+The interface is on port 30080 of the node.
+
+## Before putting it on the internet
+
+* Serve it over HTTPS and set `SESSION_COOKIE_SECURE=true` on the backend.
+* If another proxy sits in front of nginx, every visitor shares that proxy's address for the login and sign-up limits. Set nginx's `real_ip` settings for it.
+* Analysed text is stored in the database as it is and sent to Google. Tell your users.
+* Sessions and request limits are kept in memory, so they reset on restart and only work with one backend instance.
+
+## Documentation
+
+* [API](docs/api-documentation.md) (Turkish)
+* [Database schema](docs/database-schema.md) (Turkish)
+
+## Ideas for later
+
+* Attachment analysis
+* VirusTotal, WHOIS and DNS lookups
+* PDF reports
+* Support for other language models
+
 ---
-
-# 🔮 Future Improvements
-
-* Real-Time Notifications
-* SIEM Integration
-* PDF Analysis Reports
-* Attachment Security Analysis
-* VirusTotal Integration
-* WHOIS & DNS Lookup
-* Multi-LLM Support (Gemini, OpenAI, Claude)
-
----
-
-# 👨‍💻 Developer
 
 **Ali Berat Algün**
