@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: mail_analyzer
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mail_analyzer"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      SPRING_DATASOURCE_PASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: mvn -B verify
+        working-directory: backend
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx ng test --watch=false
+      - run: npm run build
+      - run: npm audit --audit-level=high
+
+  # Starts the real containers and signs up through nginx.
+  docker:
+    runs-on: ubuntu-latest
+    env:
+      DB_PASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build -d
+      - name: Register, sign in and run an analysis
+        run: |
+          json='Content-Type: application/json'
+          account='{"email":"ci@analyzer.example","username":"CI","password":"ci-only-password"}'
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:4200/api/users/register -H "$json" -d "$account"
+          curl -fsS -c cookies http://localhost:4200/api/auth/login -H "$json" -d "$account"
+          curl -fsS -b cookies http://localhost:4200/api/analysis/save -H "$json" \
+            -d '{"contentType":"URL","content":"https://g00gle.com"}' | tee result.json
+          grep -q '"riskLevel":"HIGH"' result.json
+          grep -q '"source":"RULES"' result.json
+          curl -fsS http://localhost:4200/ | grep -q 'Secure Mail Analyzer'
+      - if: failure()
+        run: docker compose logs
