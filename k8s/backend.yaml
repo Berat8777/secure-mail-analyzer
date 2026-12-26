@@ -6,15 +6,14 @@ spec:
   selector:
     app: backend
   ports:
-    - protocol: TCP
-      port: 8080
-      targetPort: 8080
+    - port: 8080
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: backend-deployment
 spec:
+  # Sessions and rate limits are kept in memory, so more than one pod would need a shared store.
   replicas: 1
   selector:
     matchLabels:
@@ -27,7 +26,8 @@ spec:
       containers:
         - name: backend
           image: secure-mail-analyzer-backend:latest
-          imagePullPolicy: Never 
+          # Built locally, see the README.
+          imagePullPolicy: Never
           ports:
             - containerPort: 8080
           env:
@@ -47,3 +47,17 @@ spec:
                   key: gemini-api-key
             - name: GEMINI_MODEL
               value: "gemini-3.5-flash-lite"
+          # Starting before Postgres is ready ends the process; Kubernetes starts it again.
+          startupProbe:
+            tcpSocket: { port: 8080 }
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            tcpSocket: { port: 8080 }
+          resources:
+            requests: { cpu: 100m, memory: 384Mi }
+            limits: { memory: 768Mi }
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
