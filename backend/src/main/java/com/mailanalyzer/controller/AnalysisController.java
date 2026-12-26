@@ -1,106 +1,81 @@
 package com.mailanalyzer.controller;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.mailanalyzer.entity.Analysis;
 import com.mailanalyzer.entity.User;
 import com.mailanalyzer.service.AnalysisService;
-import com.mailanalyzer.service.LlmService;
+import com.mailanalyzer.service.ContentType;
+import com.mailanalyzer.service.RateLimiter;
 import com.mailanalyzer.service.UserService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.security.Principal;
-import java.util.List;
-import java.util.Map;
+import java.time.Duration;
 import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/analysis")
 public class AnalysisController {
 
+    private static final int MAX_CONTENT_LENGTH = 20_000;
+
     private final AnalysisService analysisService;
     private final UserService userService;
-    private final LlmService llmService;
 
-    private final ObjectMapper objectMapper = new ObjectMapper(); 
+    // Her analiz ücretli bir Gemini isteğidir.
+    private final RateLimiter perMinute = new RateLimiter(10, Duration.ofMinutes(1));
+    private final RateLimiter perDay = new RateLimiter(100, Duration.ofDays(1));
 
-    public AnalysisController(AnalysisService analysisService, UserService userService, LlmService llmService) {
+    public AnalysisController(AnalysisService analysisService, UserService userService) {
         this.analysisService = analysisService;
         this.userService = userService;
-        this.llmService = llmService;
     }
 
     @PostMapping("/save")
-    public ResponseEntity<?> saveAnalysis(@RequestBody Map<String, Object> requestData, Principal principal) {
-        Optional<User> userOptional = userService.findByEmail(principal.getName());
-
-        if (userOptional.isEmpty()) {
+    public ResponseEntity<?> saveAnalysis(@RequestBody AnalysisRequest request, Principal principal) {
+        Optional<User> user = userService.findByEmail(principal.getName());
+        if (user.isEmpty()) {
             return ResponseEntity.badRequest().body("Kullanıcı bulunamadı!");
         }
-
-        String contentType = (String) requestData.get("contentType");
-        String content = (String) requestData.get("content");
-        
-        if (content == null || content.trim().isEmpty()) {
+        String content = request.content();
+        if (content == null || content.isBlank()) {
             return ResponseEntity.badRequest().body("Analiz metni boş olamaz.");
         }
-
-        // 1. LLM'e metni gönder ve sonucu al
-        String llmResponse = llmService.analyzeContent(content, contentType != null ? contentType : "EMAIL");
-        
-        String riskLevel = "MEDIUM";
-        String riskReasons = "[]";
-
+        if (content.length() > MAX_CONTENT_LENGTH) {
+            return ResponseEntity.badRequest().body("Analiz metni en fazla " + MAX_CONTENT_LENGTH + " karakter olabilir.");
+        }
+        ContentType type;
         try {
-            // 2. LLM'den gelen metni bir JSON nesnesine dönüştür
-            JsonNode jsonNode = objectMapper.readTree(llmResponse);
-            if (jsonNode.has("riskLevel")) {
-                riskLevel = jsonNode.get("riskLevel").asText();
-            }
-            if (jsonNode.has("riskReasons")) {
-                riskReasons = jsonNode.get("riskReasons").toString();
-            }
-        } catch (Exception e) {
-            System.err.println("LLM Cevabı Ayrıştırılamadı: " + e.getMessage());
-            System.err.println("Gelen ham cevap: " + llmResponse);
+            type = request.contentType() == null ? ContentType.EMAIL : ContentType.valueOf(request.contentType());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body("İçerik türü EMAIL veya URL olmalıdır.");
+        }
+        String key = user.get().getId().toString();
+        if (!perMinute.tryAcquire(key) || !perDay.tryAcquire(key)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body("Çok fazla analiz istediniz, lütfen daha sonra tekrar deneyin.");
         }
 
-        // 3. Veritabanına kaydet
-        Analysis savedAnalysis = analysisService.saveAnalysis(
-                userOptional.get(), contentType, content, riskLevel, riskReasons
-        );
-
-        // 4. Frontend'e dönerken nesne karmaşasını önlemek için List<String> olarak çözümlüyoruz
-        List<String> reasonsList = List.of();
-        try {
-            reasonsList = objectMapper.readValue(savedAnalysis.getRiskReasons(), List.class);
-        } catch (Exception e) {
-            reasonsList = List.of(savedAnalysis.getRiskReasons());
-        }
-
-        return ResponseEntity.ok(Map.of(
-            "riskLevel", savedAnalysis.getRiskLevel(),
-            "riskReasons", reasonsList
-        ));
+        // PostgreSQL metin alanları NUL karakterini kabul etmez.
+        return ResponseEntity.ok(AnalysisResponse.of(
+                analysisService.analyzeAndSave(user.get(), type, content.replace("\u0000", ""))));
     }
 
     @GetMapping("/history")
     public ResponseEntity<?> getUserHistory(Principal principal) {
-        Optional<User> userOptional = userService.findByEmail(principal.getName());
-        
-        if (userOptional.isEmpty()) {
+        Optional<User> user = userService.findByEmail(principal.getName());
+        if (user.isEmpty()) {
             return ResponseEntity.badRequest().body("Kullanıcı bulunamadı!");
         }
-
-        // Kullanıcının ID'sini alarak geçmişi çekiyoruz
-        List<Analysis> history = analysisService.getUserAnalyses(userOptional.get().getId());
-        return ResponseEntity.ok(history);
+        return ResponseEntity.ok(analysisService.getUserAnalyses(user.get().getId()).stream().map(HistoryItem::of).toList());
     }
-    
+
     @GetMapping("/stats")
-    public ResponseEntity<Map<String, Object>> getSystemStats() {
-        return ResponseEntity.ok(analysisService.getSystemStats());
+    public AnalysisService.SystemStats getSystemStats() {
+        return analysisService.getSystemStats();
     }
 }

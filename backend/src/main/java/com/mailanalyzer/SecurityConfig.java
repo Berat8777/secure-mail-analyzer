@@ -30,7 +30,7 @@ public class SecurityConfig {
 
     @Bean
     public UserDetailsService userDetailsService(UserRepository userRepository) {
-        return email -> userRepository.findByEmail(email)
+        return email -> userRepository.findFirstByEmailIgnoreCaseOrderById(email)
                 .map(user -> User.withUsername(user.getEmail())
                         .password(user.getPassword())
                         .roles(user.getRole() == null ? "USER" : user.getRole())
@@ -47,7 +47,7 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             // CSRF belirteci yerine: oturum çerezi SameSite=Strict, uç noktalar yalnızca JSON kabul eder
-            // ve CORS yalnızca ön yüzün adresine izin verir.
+            // ve CORS kapalıdır (ön yüz ile API aynı adresten sunulur).
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()

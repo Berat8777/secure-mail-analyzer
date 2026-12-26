@@ -34,6 +34,15 @@ public class Analysis {
     @Column(name = "risk_reasons", columnDefinition = "jsonb")
     private String riskReasons;
 
+    // ThreatType adları. Eski kayıtlarda boştur.
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "threat_types", columnDefinition = "jsonb")
+    private String threatTypes;
+
+    // AI veya RULES. Eski kayıtlarda boştur.
+    @Column(length = 10)
+    private String source;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 }

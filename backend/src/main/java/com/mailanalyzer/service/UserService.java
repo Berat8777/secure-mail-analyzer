@@ -2,6 +2,7 @@ package com.mailanalyzer.service;
 
 import com.mailanalyzer.entity.User;
 import com.mailanalyzer.repository.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,16 +26,20 @@ public class UserService {
 
     public User registerUser(User user) {
         // E-posta daha önce kullanılmış mı kontrol et
-        if (userRepository.existsByEmail(user.getEmail())) {
-            throw new RuntimeException("Bu e-posta adresi zaten kullanılıyor!");
+        if (userRepository.existsByEmailIgnoreCase(user.getEmail())) {
+            throw new EmailAlreadyUsedException();
         }
-
-        if (user.getPassword() == null || user.getPassword().isBlank()) {
-            throw new RuntimeException("Şifre boş olamaz!");
+        if (!PasswordPolicy.isAcceptable(user.getPassword())) {
+            throw new IllegalArgumentException(PasswordPolicy.RULE);
         }
 
         user.setPassword(passwordEncoder.encode(user.getPassword()));
-        return userRepository.save(user);
+        try {
+            return userRepository.save(user);
+        } catch (DataIntegrityViolationException e) {
+            // Aynı adresle aynı anda gelen ikinci kayıt isteği
+            throw new EmailAlreadyUsedException();
+        }
     }
 
     // Eski sürümden kalan düz metin şifreleri hash'ler, zaten hash'li olanlara dokunmaz
@@ -52,6 +57,12 @@ public class UserService {
 
     // E-posta ile kullanıcı bulma mantığı
     public Optional<User> findByEmail(String email) {
-        return userRepository.findByEmail(email);
+        return userRepository.findFirstByEmailIgnoreCaseOrderById(email);
+    }
+
+    public static class EmailAlreadyUsedException extends RuntimeException {
+        public EmailAlreadyUsedException() {
+            super("Bu e-posta adresi zaten kullanılıyor!");
+        }
     }
 }
